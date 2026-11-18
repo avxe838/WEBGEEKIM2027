@@ -1,0 +1,1514 @@
+﻿<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Strike - משחק יריות מתקדם</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: #05050a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-box {
+            background: rgba(15, 16, 33, 0.82);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-shadow: 0 0 8px rgba(0, 243, 255, 0.8);
+        }
+
+        .stage-hud {
+            text-align: center;
+            min-width: 300px;
+        }
+
+        .stage-title {
+            font-size: 1.25rem;
+            color: #00f3ff;
+            margin-bottom: 4px;
+        }
+
+        .final-stage-badge {
+            font-size: 0.8rem;
+            color: #ff2a6d;
+            background: rgba(255, 42, 109, 0.15);
+            border: 1px solid rgba(255, 42, 109, 0.4);
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-right: 6px;
+            display: inline-block;
+        }
+
+        #stage-progress-container {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 243, 255, 0.5);
+            margin-top: 4px;
+        }
+
+        #stage-progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #00f3ff, #ff003c);
+            box-shadow: 0 0 10px #ff003c;
+            transition: width 0.2s ease-out;
+        }
+
+        #stage-subtext {
+            font-size: 0.85rem;
+            color: #b0b8d0;
+            margin-top: 5px;
+        }
+
+        #hp-bar-container {
+            width: 200px;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 7px;
+            overflow: hidden;
+            margin-top: 6px;
+            border: 1px solid rgba(255, 42, 109, 0.5);
+        }
+
+        #hp-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff2a6d, #ff7b00);
+            box-shadow: 0 0 10px #ff2a6d;
+            transition: width 0.15s ease-out;
+        }
+
+        #powerup-indicator {
+            color: #ffea00;
+            text-shadow: 0 0 10px #ffea00;
+            font-size: 0.95rem;
+            margin-top: 5px;
+            height: 20px;
+        }
+
+        .coins-display {
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+            font-size: 1.25rem;
+            margin-top: 4px;
+        }
+
+        #shop-btn {
+            pointer-events: auto;
+            margin-top: 8px;
+            background: linear-gradient(45deg, #ffd700, #ff8c00);
+            border: 2px solid #fff;
+            color: #05050a;
+            font-size: 1rem;
+            font-weight: 900;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+            #shop-btn:hover {
+                transform: scale(1.05);
+                box-shadow: 0 0 25px rgba(255, 215, 0, 0.9);
+            }
+
+        /* באנר מעבר שלב */
+        #stage-banner {
+            position: absolute;
+            top: 32%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            text-align: center;
+            pointer-events: none;
+            z-index: 15;
+            opacity: 0;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+            #stage-banner.show {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+        #banner-title {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 25px #ff003c, 0 0 50px #ff003c;
+        }
+
+        #banner-subtitle {
+            font-size: 1.4rem;
+            color: #ffea00;
+            text-shadow: 0 0 12px rgba(255, 234, 0, 0.8);
+            margin-top: 5px;
+        }
+
+        /* מסכי פתיחה, סיום וחנות */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 5, 10, 0.88);
+            backdrop-filter: blur(6px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 3.8rem;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #00f3ff, #ff003c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(255, 0, 60, 0.4);
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            font-size: 1.15rem;
+            color: #a0a8c0;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .controls-info {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .key {
+            background: #1a1c35;
+            border: 1px solid #00f3ff;
+            color: #00f3ff;
+            padding: 3px 9px;
+            border-radius: 5px;
+            font-weight: bold;
+            box-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
+        }
+
+        .primary-btn {
+            background: linear-gradient(45deg, #00f3ff, #ff003c);
+            border: none;
+            color: #05050a;
+            font-size: 1.35rem;
+            font-weight: 900;
+            padding: 14px 38px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255, 0, 60, 0.6);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 6px;
+        }
+
+            .primary-btn:hover {
+                transform: scale(1.05);
+                box-shadow: 0 0 40px rgba(255, 0, 60, 0.9);
+            }
+
+        .gold-btn {
+            background: linear-gradient(45deg, #ffd700, #ff8c00);
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.6);
+        }
+
+            .gold-btn:hover {
+                box-shadow: 0 0 40px rgba(255, 215, 0, 0.9);
+            }
+
+        #final-stats {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            color: #ffea00;
+            display: none;
+        }
+
+        /* מסך סיום שלב */
+        #stage-clear-modal {
+            display: none;
+            z-index: 25;
+        }
+
+        .clear-title {
+            font-size: 3.2rem;
+            color: #00ff88;
+            text-shadow: 0 0 25px rgba(0, 255, 136, 0.7);
+            margin-bottom: 10px;
+        }
+
+        .reward-box {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid #ffd700;
+            padding: 15px 35px;
+            border-radius: 12px;
+            margin: 20px 0 30px;
+            font-size: 1.3rem;
+            color: #ffd700;
+        }
+
+        /* עיצוב החנות */
+        #shop-modal {
+            display: none;
+            z-index: 30;
+        }
+
+        .shop-header {
+            margin-bottom: 15px;
+        }
+
+            .shop-header h2 {
+                font-size: 2.5rem;
+                color: #ffd700;
+                text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+            max-width: 960px;
+            width: 100%;
+            margin-bottom: 22px;
+            max-height: 64vh;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .shop-item {
+            background: rgba(20, 22, 45, 0.94);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+            transition: transform 0.15s, border-color 0.15s;
+        }
+
+            .shop-item:hover {
+                transform: translateY(-4px);
+                border-color: #ffd700;
+            }
+
+            .shop-item h3 {
+                color: #00f3ff;
+                font-size: 1.15rem;
+                margin-bottom: 5px;
+            }
+
+            .shop-item p {
+                color: #b0b8d0;
+                font-size: 0.83rem;
+                margin-bottom: 10px;
+                line-height: 1.35;
+            }
+
+        .item-level {
+            font-size: 0.82rem;
+            color: #ffea00;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .buy-btn {
+            background: linear-gradient(45deg, #ffd700, #ff9900);
+            border: none;
+            color: #05050a;
+            font-weight: 800;
+            font-size: 0.95rem;
+            padding: 9px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+            .buy-btn:hover:not(:disabled) {
+                filter: brightness(1.15);
+                transform: scale(1.03);
+            }
+
+            .buy-btn:disabled {
+                background: #2a2d45;
+                color: #6c7293;
+                cursor: not-allowed;
+            }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div class="hud-box">
+            <div>חיים: <span id="hp-text">100</span> / <span id="max-hp-text">100</span></div>
+            <div id="hp-bar-container"><div id="hp-bar"></div></div>
+            <div id="powerup-indicator"></div>
+        </div>
+
+        <div class="hud-box stage-hud">
+            <div class="stage-title">
+                <span id="final-badge" class="final-stage-badge" style="display:none;">שלב אחרון!</span>
+                שלב <span id="stage-num">1</span>: <span id="stage-name">גזרת הסייבר</span>
+            </div>
+            <div id="stage-progress-container"><div id="stage-progress-bar"></div></div>
+            <div id="stage-subtext">אויבים שנותרו: 15 / 15</div>
+            <button id="shop-btn">חנות שדרוגים [B]</button>
+        </div>
+
+        <div class="hud-box" style="text-align: left;">
+            <div>ניקוד: <span id="score">0</span></div>
+            <div class="coins-display">מטבעות: <span id="coins">0</span> 🪙</div>
+            <div style="font-size: 0.88rem; color: #ff2a6d;">שיא ניקוד: <span id="highscore">0</span></div>
+        </div>
+    </div>
+
+    <!-- באנר פתיחת שלב -->
+    <div id="stage-banner">
+        <div id="banner-title">שלב 1</div>
+        <div id="banner-subtitle">גזרת הסייבר</div>
+    </div>
+
+    <!-- מסך פתיחה / סיום -->
+    <div id="overlay" class="modal-overlay">
+        <h1 id="title">NEON STRIKE</h1>
+        <p class="subtitle">המשחק הוסיף רמת קושי גבוהה, בוסים קטלניים, 6 שלבים (השלב ה-6 הוא הסופי!) ורמות שדרוג מורחבות.</p>
+        <div id="final-stats"></div>
+        <div class="controls-info">
+            <div><span class="key">W A S D</span> / <span class="key">חיצים</span> - תנועה</div>
+            <div><span class="key">עכבר</span> - כיוון וירי</div>
+            <div><span class="key">SPACE</span> - זינוק מהיר</div>
+            <div><span class="key">B</span> - פתיחת חנות</div>
+        </div>
+        <button id="start-btn" class="primary-btn">התחל קרב קשוח</button>
+    </div>
+
+    <!-- מסך סיום שלב -->
+    <div id="stage-clear-modal" class="modal-overlay">
+        <div class="clear-title" id="clear-title">שלב 1 הושלם!</div>
+        <p class="subtitle" id="clear-desc">הבסת את שומר הגזרה בהצלחה!</p>
+        <div class="reward-box" id="clear-reward">בונוס סיום שלב: +50 🪙</div>
+        <div>
+            <button id="clear-shop-btn" class="primary-btn gold-btn">כנס לחנות השדרוגים 🪙</button>
+            <button id="next-stage-btn" class="primary-btn">המשך לשלב הבא ➔</button>
+        </div>
+    </div>
+
+    <!-- מסך חנות -->
+    <div id="shop-modal" class="modal-overlay">
+        <div class="shop-header">
+            <h2>חנות שדרוגים מורחבת</h2>
+            <div class="coins-display" style="font-size: 1.6rem;">יתרה: <span id="shop-coins">0</span> 🪙</div>
+        </div>
+        <div class="shop-grid" id="shop-grid"></div>
+        <button id="close-shop-btn" class="primary-btn">סגור חנות [B]</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // מערכת סאונד
+        const AudioSys = {
+            ctx: null,
+            init() {
+                if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            },
+            play(freq, type, duration, vol = 0.1, slide = 0) {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if (slide) osc.frequency.exponentialRampToValueAtTime(slide, this.ctx.currentTime + duration);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            },
+            shoot() { this.play(600, 'sawtooth', 0.1, 0.07, 150); },
+            hit() { this.play(150, 'square', 0.1, 0.12, 45); },
+            explode() { this.play(90, 'sawtooth', 0.35, 0.2, 15); },
+            powerup() { this.play(400, 'sine', 0.25, 0.15, 900); },
+            coin() { this.play(900, 'sine', 0.12, 0.12, 1300); },
+            buy() { this.play(500, 'triangle', 0.2, 0.18, 1000); },
+            dash() { this.play(300, 'triangle', 0.15, 0.12, 800); },
+            stageClear() {
+                this.play(440, 'sine', 0.2, 0.15, 660);
+                setTimeout(() => this.play(660, 'sine', 0.35, 0.18, 880), 180);
+            }
+        };
+
+        // הגדרת 6 שלבים (השלב ה-6 הוא האחרון)
+        const STAGES = [
+            {
+                num: 1,
+                name: 'גזרת הסייבר',
+                desc: 'סיור ראשוני. אויבים ע인ונים ומהירים יותר!',
+                bgInner: '#0f1021', bgOuter: '#05050a',
+                gridColor: 'rgba(0, 243, 255, 0.06)',
+                totalEnemies: 15, spawnRate: 55,
+                types: ['basic', 'fast', 'fast'],
+                bossHp: 180, bossColor: '#ff003c', reward: 50
+            },
+            {
+                num: 2,
+                name: 'שדה האסטרואידים הבוער',
+                desc: 'צלפים קטלניים ומארבים מכל כיוון.',
+                bgInner: '#21120f', bgOuter: '#0a0505',
+                gridColor: 'rgba(255, 123, 0, 0.06)',
+                totalEnemies: 22, spawnRate: 46,
+                types: ['fast', 'shooter', 'shooter', 'tank'],
+                bossHp: 320, bossColor: '#ff7b00', reward: 85
+            },
+            {
+                num: 3,
+                name: 'מבצר הפלזמה הסגול',
+                desc: 'גלי אויבים אגרסיביים וטנקים משריוניים.',
+                bgInner: '#1a0f26', bgOuter: '#07040d',
+                gridColor: 'rgba(184, 41, 234, 0.07)',
+                totalEnemies: 28, spawnRate: 40,
+                types: ['basic', 'shooter', 'tank', 'tank', 'fast'],
+                bossHp: 500, bossColor: '#b829ea', reward: 130
+            },
+            {
+                num: 4,
+                name: 'הכור הגרעיני',
+                desc: 'עומס יתר! קצב הופעת האויבים מוכפל.',
+                bgInner: '#0f2116', bgOuter: '#040a06',
+                gridColor: 'rgba(0, 255, 136, 0.06)',
+                totalEnemies: 35, spawnRate: 34,
+                types: ['fast', 'shooter', 'shooter', 'tank', 'swarm'],
+                bossHp: 750, bossColor: '#00ff88', reward: 190
+            },
+            {
+                num: 5,
+                name: 'תהום הריק האפל',
+                desc: 'הכוחות המיוחדים של האויב נלחמים ללא רחמים.',
+                bgInner: '#240b18', bgOuter: '#080205',
+                gridColor: 'rgba(255, 42, 109, 0.07)',
+                totalEnemies: 42, spawnRate: 28,
+                types: ['fast', 'shooter', 'tank', 'swarm', 'shooter'],
+                bossHp: 1100, bossColor: '#ff2a6d', reward: 280
+            },
+            {
+                num: 6,
+                name: 'ליבת הקיברטרון (שלב סופי)',
+                desc: 'הקרב האחרון והקשה ביותר מול מלכודת המוות העליונה!',
+                bgInner: '#2b0505', bgOuter: '#080101',
+                gridColor: 'rgba(255, 0, 60, 0.09)',
+                totalEnemies: 55, spawnRate: 24,
+                types: ['fast', 'shooter', 'tank', 'swarm', 'tank'],
+                bossHp: 1800, bossColor: '#ff0000', reward: 500
+            }
+        ];
+
+        // משתני משחק
+        let gameActive = false;
+        let isPaused = false;
+        let score = 0;
+        let coins = 0;
+        let highScore = localStorage.getItem('neonStrikeHigh') || 0;
+        let currentStageIndex = 0;
+        let enemiesSpawnedInStage = 0;
+        let enemiesKilledInStage = 0;
+        let bossSpawned = false;
+        let screenShake = 0;
+        let frameCount = 0;
+
+        document.getElementById('highscore').innerText = highScore;
+
+        // שדרוגים מורחבים עם רמות גבוהות יותר
+        let upgrades = {};
+        function resetUpgrades() {
+            upgrades = {
+                damage: { name: 'עוצמת ירי מתקדמת', desc: 'מגדיל משמעותית את הנזק של כל קליע.', level: 1, maxLevel: 15, cost: 25, costMult: 1.45 },
+                fireRate: { name: 'קצב אש מהיר', desc: 'מקצר את ההשהיה בין יריות באופן דרסטי.', level: 1, maxLevel: 12, cost: 30, costMult: 1.5 },
+                multiShot: { name: 'ריבוי קנים רחב', desc: 'מוסיף עוד קליעים מקבילים בכל ירייה.', level: 1, maxLevel: 8, cost: 75, costMult: 1.9 },
+                speed: { name: 'מנועי טורבו על', desc: 'מעלה את מהירות הטיסה וההתחמקות.', level: 1, maxLevel: 10, cost: 20, costMult: 1.4 },
+                maxHp: { name: 'שריון טיטניום', desc: 'מעלה את מקסימום החיים ב-30 ומרפא אותך.', level: 1, maxLevel: 15, cost: 25, costMult: 1.4 },
+                magnet: { name: 'מגנט מטבעות עוצמתי', desc: 'מושך מטבעות ממרחקים עצומים ומכפיל ערך.', level: 1, maxLevel: 10, cost: 35, costMult: 1.5 },
+                repair: { name: 'תיקון חירום מהיר', desc: 'משחזר 70 נקודות חיים באופן מיידי.', level: 0, maxLevel: 999, cost: 15, costMult: 1.12 },
+                shield: { name: 'שכבת מגן פלזמה', desc: 'מעניק מגן הסופג פגיעה קטלנית אחת.', level: 0, maxLevel: 999, cost: 25, costMult: 1.15 }
+            };
+        }
+
+        // קלטים
+        const keys = {};
+        const mouse = { x: canvas.width / 2, y: canvas.height / 2, down: false };
+
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && gameActive && !isPaused) player.dash();
+            if (e.code === 'KeyB' && gameActive && document.getElementById('stage-clear-modal').style.display !== 'flex') {
+                toggleShop();
+            }
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+        window.addEventListener('mousedown', () => mouse.down = true);
+        window.addEventListener('mouseup', () => mouse.down = false);
+
+        // מחלקת שחקן
+        class Player {
+            constructor() {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2;
+                this.radius = 18;
+                this.baseSpeed = 4.8;
+                this.hp = 100;
+                this.maxHp = 100;
+                this.angle = 0;
+                this.fireCooldown = 0;
+                this.dashCooldown = 0;
+                this.dashTime = 0;
+                this.weaponType = 'normal';
+                this.weaponTimer = 0;
+                this.shield = false;
+            }
+
+            get speed() { return this.baseSpeed + (upgrades.speed.level - 1) * 0.55; }
+            get bulletDamage() { return 1 + (upgrades.damage.level - 1) * 0.65; }
+            get baseCooldown() { return Math.max(3, 12 - (upgrades.fireRate.level - 1) * 0.85); }
+
+            dash() {
+                if (this.dashCooldown <= 0) {
+                    this.dashTime = 10;
+                    this.dashCooldown = 50;
+                    AudioSys.dash();
+                    for (let i = 0; i < 15; i++) {
+                        particles.push(new Particle(this.x, this.y, '#00f3ff', 4));
+                    }
+                }
+            }
+
+            update() {
+                let dx = 0, dy = 0;
+                if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+                if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+
+                if (dx !== 0 && dy !== 0) {
+                    dx *= 0.7071;
+                    dy *= 0.7071;
+                }
+
+                let currentSpeed = this.dashTime > 0 ? this.speed * 3.2 : this.speed;
+                if (this.dashTime > 0) this.dashTime--;
+                if (this.dashCooldown > 0) this.dashCooldown--;
+
+                this.x = Math.max(this.radius, Math.min(canvas.width - this.radius, this.x + dx * currentSpeed));
+                this.y = Math.max(this.radius, Math.min(canvas.height - this.radius, this.y + dy * currentSpeed));
+
+                this.angle = Math.atan2(mouse.y - this.y, mouse.x - this.x);
+
+                if (this.weaponTimer > 0) {
+                    this.weaponTimer--;
+                    if (this.weaponTimer <= 0) {
+                        this.weaponType = 'normal';
+                        updatePowerupUI();
+                    }
+                }
+
+                if (this.fireCooldown > 0) this.fireCooldown--;
+                if (mouse.down && this.fireCooldown <= 0) {
+                    this.shoot();
+                }
+            }
+
+            shoot() {
+                AudioSys.shoot();
+                const muzzleX = this.x + Math.cos(this.angle) * 25;
+                const muzzleY = this.y + Math.sin(this.angle) * 25;
+                const dmg = this.bulletDamage;
+                const extraBarrels = upgrades.multiShot.level;
+
+                if (this.weaponType === 'spread') {
+                    const count = 4 + extraBarrels;
+                    for (let i = 0; i < count; i++) {
+                        const offset = (i - (count - 1) / 2) * 0.12;
+                        bullets.push(new Bullet(muzzleX, muzzleY, this.angle + offset, 14, '#ffea00', true, dmg));
+                    }
+                    this.fireCooldown = Math.max(5, this.baseCooldown + 2);
+                } else if (this.weaponType === 'rapid') {
+                    for (let i = 0; i < extraBarrels; i++) {
+                        const offset = (i - (extraBarrels - 1) / 2) * 0.08 + (Math.random() - 0.5) * 0.08;
+                        bullets.push(new Bullet(muzzleX, muzzleY, this.angle + offset, 16, '#00ff88', true, dmg));
+                    }
+                    this.fireCooldown = Math.max(2, Math.floor(this.baseCooldown * 0.4));
+                } else {
+                    for (let i = 0; i < extraBarrels; i++) {
+                        const offset = (i - (extraBarrels - 1) / 2) * 0.08;
+                        bullets.push(new Bullet(muzzleX, muzzleY, this.angle + offset, 14, '#00f3ff', true, dmg));
+                    }
+                    this.fireCooldown = this.baseCooldown;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                if (upgrades.magnet.level > 1) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 80 + upgrades.magnet.level * 45, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(255, 215, 0, 0.05)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+
+                if (this.shield) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius + 10, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#00f3ff';
+                    ctx.lineWidth = 3;
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = '#00f3ff';
+                    ctx.stroke();
+                }
+
+                ctx.rotate(this.angle);
+
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#00f3ff';
+                ctx.fillStyle = '#05050a';
+                ctx.strokeStyle = '#00f3ff';
+                ctx.lineWidth = 3;
+
+                ctx.beginPath();
+                ctx.moveTo(22, 0);
+                ctx.lineTo(-15, -14);
+                ctx.lineTo(-8, 0);
+                ctx.lineTo(-15, 14);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#ff003c';
+                ctx.beginPath();
+                ctx.arc(-2, 0, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        // קליעים
+        class Bullet {
+            constructor(x, y, angle, speed, color, isPlayer, damage = 1) {
+                this.x = x;
+                this.y = y;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.color = color;
+                this.isPlayer = isPlayer;
+                this.damage = damage;
+                this.radius = isPlayer ? Math.min(8, 4 + damage * 0.3) : 6;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+            }
+            draw() {
+                ctx.save();
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // מטבעות זהב
+        class Coin {
+            constructor(x, y, value) {
+                this.x = x;
+                this.y = y;
+                this.value = value;
+                const angle = Math.random() * Math.PI * 2;
+                const spd = Math.random() * 3 + 1;
+                this.vx = Math.cos(angle) * spd;
+                this.vy = Math.sin(angle) * spd;
+                this.radius = value >= 10 ? 10 : 7;
+                this.life = 900;
+            }
+            update() {
+                this.life--;
+                this.vx *= 0.92;
+                this.vy *= 0.92;
+                this.x += this.vx;
+                this.y += this.vy;
+
+                const magnetRange = 80 + upgrades.magnet.level * 45;
+                const dist = Math.hypot(player.x - this.x, player.y - this.y);
+                if (dist < magnetRange) {
+                    const angle = Math.atan2(player.y - this.y, player.x - this.x);
+                    const pullSpeed = 7 + upgrades.magnet.level * 1.8;
+                    this.x += Math.cos(angle) * pullSpeed;
+                    this.y += Math.sin(angle) * pullSpeed;
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                const scaleX = Math.abs(Math.cos(frameCount * 0.08));
+                ctx.scale(Math.max(0.3, scaleX), 1);
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#ffd700';
+                ctx.fillStyle = '#ffd700';
+                ctx.strokeStyle = '#fff59d';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#7a5900';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('$', 0, 1);
+                ctx.restore();
+            }
+        }
+
+        // אויבים (רמת קושי מוגברת ובוסים קשוחים יותר)
+        class Enemy {
+            constructor(type, stageCfg) {
+                this.type = type;
+                const stgMult = 1 + (stageCfg.num - 1) * 0.35;
+
+                if (Math.random() < 0.5) {
+                    this.x = Math.random() < 0.5 ? -40 : canvas.width + 40;
+                    this.y = Math.random() * canvas.height;
+                } else {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() < 0.5 ? -40 : canvas.height + 40;
+                }
+
+                this.shootTimer = 80;
+
+                if (type === 'fast') {
+                    this.radius = 13;
+                    this.speed = 4.8 + stageCfg.num * 0.25;
+                    this.hp = 2 * stgMult;
+                    this.color = '#ffea00';
+                    this.points = 180;
+                    this.coinDrop = 3;
+                } else if (type === 'tank') {
+                    this.radius = 28;
+                    this.speed = 1.6 + stageCfg.num * 0.09;
+                    this.hp = 11 * stgMult;
+                    this.color = '#b829ea';
+                    this.points = 350;
+                    this.coinDrop = 8;
+                } else if (type === 'shooter') {
+                    this.radius = 18;
+                    this.speed = 2.3;
+                    this.hp = 5 * stgMult;
+                    this.color = '#ff7b00';
+                    this.points = 300;
+                    this.coinDrop = 6;
+                } else if (type === 'swarm') {
+                    // סוג אויב חדש ומהיר במיוחד
+                    this.radius = 11;
+                    this.speed = 5.6 + stageCfg.num * 0.3;
+                    this.hp = 1.2 * stgMult;
+                    this.color = '#00ff88';
+                    this.points = 220;
+                    this.coinDrop = 4;
+                } else if (type === 'boss') {
+                    this.radius = 62;
+                    this.speed = 1.35;
+                    this.hp = stageCfg.bossHp * 1.3; // בוסים הרבה יותר קשים
+                    this.maxHp = this.hp;
+                    this.color = stageCfg.bossColor;
+                    this.points = 3500 * stageCfg.num;
+                    this.coinDrop = 50 + stageCfg.num * 15;
+                } else {
+                    this.radius = 17;
+                    this.speed = 2.9 + stageCfg.num * 0.18;
+                    this.hp = 2.5 * stgMult;
+                    this.color = '#ff003c';
+                    this.points = 120;
+                    this.coinDrop = 2;
+                }
+            }
+
+            update() {
+                const angle = Math.atan2(player.y - this.y, player.x - this.x);
+                const dist = Math.hypot(player.x - this.x, player.y - this.y);
+
+                if (this.type === 'shooter' && dist < 340) {
+                    this.x += Math.cos(angle + Math.PI / 2) * this.speed;
+                    this.y += Math.sin(angle + Math.PI / 2) * this.speed;
+                } else {
+                    this.x += Math.cos(angle) * this.speed;
+                    this.y += Math.sin(angle) * this.speed;
+                }
+
+                if (this.type === 'shooter' || this.type === 'boss') {
+                    this.shootTimer--;
+                    if (this.shootTimer <= 0) {
+                        if (this.type === 'boss') {
+                            // בוסים יורים מטחים קטלניים וכדורים מהירים
+                            const rays = 10 + currentStageIndex * 2;
+                            for (let i = 0; i < rays; i++) {
+                                bullets.push(new Bullet(this.x, this.y, angle + (Math.PI * 2 / rays) * i, 6.2, '#ff003c', false));
+                            }
+                            // ירי מכוון נוסף אל השחקן
+                            bullets.push(new Bullet(this.x, this.y, angle, 8.0, '#ffea00', false));
+                            this.shootTimer = Math.max(40, 75 - currentStageIndex * 6);
+                        } else {
+                            bullets.push(new Bullet(this.x, this.y, angle, 7.2, '#ff7b00', false));
+                            this.shootTimer = 100;
+                        }
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.strokeStyle = this.color;
+                ctx.fillStyle = '#0a0a14';
+                ctx.lineWidth = 3;
+
+                ctx.beginPath();
+                if (this.type === 'fast' || this.type === 'swarm') {
+                    ctx.rotate(Math.atan2(player.y - this.y, player.x - this.x));
+                    ctx.moveTo(15, 0);
+                    ctx.lineTo(-12, -10);
+                    ctx.lineTo(-12, 10);
+                } else if (this.type === 'tank' || this.type === 'boss') {
+                    const sides = this.type === 'boss' ? 8 : 6;
+                    ctx.rotate(frameCount * 0.02);
+                    for (let i = 0; i < sides; i++) {
+                        const a = (Math.PI * 2 / sides) * i;
+                        const px = Math.cos(a) * this.radius;
+                        const py = Math.sin(a) * this.radius;
+                        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+                    }
+                } else {
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                if (this.type === 'boss') {
+                    ctx.rotate(-frameCount * 0.02);
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.fillRect(-50, -this.radius - 18, 100, 8);
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(-50, -this.radius - 18, 100 * Math.max(0, this.hp / this.maxHp), 8);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // חלקיקים
+        class Particle {
+            constructor(x, y, color, speedScale = 6) {
+                this.x = x;
+                this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * speedScale;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.alpha = 1;
+                this.color = color;
+                this.size = Math.random() * 3 + 2;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vx *= 0.95;
+                this.vy *= 0.95;
+                this.alpha -= 0.025;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+                ctx.restore();
+            }
+        }
+
+        // שדרוגים זמניים
+        class PowerUp {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                const types = ['spread', 'rapid', 'heal', 'shield'];
+                this.type = types[Math.floor(Math.random() * types.length)];
+                this.radius = 14;
+                this.life = 500;
+                this.colors = { spread: '#ffea00', rapid: '#00ff88', heal: '#ff003c', shield: '#00f3ff' };
+                this.labels = { spread: 'S', rapid: 'R', heal: '+', shield: 'O' };
+            }
+            update() { this.life--; }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                const color = this.colors[this.type];
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = color;
+                ctx.strokeStyle = color;
+                ctx.fillStyle = '#05050a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius + Math.sin(frameCount * 0.1) * 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = color;
+                ctx.font = 'bold 14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.labels[this.type], 0, 1);
+                ctx.restore();
+            }
+        }
+
+        let player;
+        let bullets = [];
+        let enemies = [];
+        let particles = [];
+        let powerups = [];
+        let coinDrops = [];
+        let spawnTimer = 0;
+
+        function getCurrentStage() {
+            return STAGES[currentStageIndex];
+        }
+
+        function showBanner(title, subtitle) {
+            const banner = document.getElementById('stage-banner');
+            document.getElementById('banner-title').innerText = title;
+            document.getElementById('banner-subtitle').innerText = subtitle;
+            banner.classList.add('show');
+            setTimeout(() => {
+                banner.classList.remove('show');
+            }, 2600);
+        }
+
+        function updateHUD() {
+            const stg = getCurrentStage();
+            document.getElementById('hp-text').innerText = Math.ceil(player.hp);
+            document.getElementById('max-hp-text').innerText = player.maxHp;
+            document.getElementById('hp-bar').style.width = ((player.hp / player.maxHp) * 100) + '%';
+            document.getElementById('score').innerText = score;
+            document.getElementById('coins').innerText = coins;
+            document.getElementById('shop-coins').innerText = coins;
+
+            document.getElementById('stage-num').innerText = stg.num;
+            document.getElementById('stage-name').innerText = stg.name;
+
+            // חיווי שלב אחרון
+            const badge = document.getElementById('final-badge');
+            if (currentStageIndex === STAGES.length - 1) {
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            const pct = Math.min(100, (enemiesKilledInStage / stg.totalEnemies) * 100);
+            document.getElementById('stage-progress-bar').style.width = pct + '%';
+
+            if (bossSpawned) {
+                document.getElementById('stage-subtext').innerText = '⚠️ קרב בוס קטלני פעיל! ⚠️';
+                document.getElementById('stage-subtext').style.color = '#ff003c';
+            } else {
+                const left = Math.max(0, stg.totalEnemies - enemiesKilledInStage);
+                document.getElementById('stage-subtext').innerText = `אויבים שנותרו עד הבוס: ${left}`;
+                document.getElementById('stage-subtext').style.color = '#b0b8d0';
+            }
+        }
+
+        function updatePowerupUI() {
+            const el = document.getElementById('powerup-indicator');
+            if (player.weaponType === 'spread') el.innerText = 'נשק: ירי מפוזר!';
+            else if (player.weaponType === 'rapid') el.innerText = 'נשק: אש מהירה!';
+            else if (player.shield) el.innerText = 'מגן פלזמה פעיל!';
+            else el.innerText = '';
+        }
+
+        function damagePlayer(amount) {
+            if (player.dashTime > 0) return;
+            if (player.shield) {
+                player.shield = false;
+                updatePowerupUI();
+                screenShake = 10;
+                AudioSys.hit();
+                return;
+            }
+            player.hp = Math.max(0, player.hp - amount);
+            screenShake = 16;
+            AudioSys.hit();
+            updateHUD();
+
+            if (player.hp <= 0) {
+                endGame();
+            }
+        }
+
+        function spawnStageLogic() {
+            const stg = getCurrentStage();
+
+            if (enemiesSpawnedInStage < stg.totalEnemies) {
+                spawnTimer--;
+                if (spawnTimer <= 0) {
+                    const randType = stg.types[Math.floor(Math.random() * stg.types.length)];
+                    enemies.push(new Enemy(randType, stg));
+                    enemiesSpawnedInStage++;
+                    spawnTimer = stg.spawnRate;
+                }
+            } else if (!bossSpawned && enemies.length === 0) {
+                bossSpawned = true;
+                enemies.push(new Enemy('boss', stg));
+                showBanner('אזהרה!', 'שומר השלב הקשוח הופיע');
+                updateHUD();
+            }
+        }
+
+        function drawBackground() {
+            const stg = getCurrentStage();
+            const grad = ctx.createRadialGradient(
+                canvas.width / 2, canvas.height / 2, 50,
+                canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.7
+            );
+            grad.addColorStop(0, stg.bgInner);
+            grad.addColorStop(1, stg.bgOuter);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = stg.gridColor;
+            ctx.lineWidth = 1;
+            const gridSize = 50;
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+        }
+
+        // ניהול החנות
+        let openedFromClearScreen = false;
+
+        function toggleShop(fromClear = false) {
+            if (!gameActive) return;
+            const shopModal = document.getElementById('shop-modal');
+            const isOpen = shopModal.style.display === 'flex';
+
+            if (!isOpen) {
+                openedFromClearScreen = fromClear;
+                isPaused = true;
+                mouse.down = false;
+                renderShop();
+                shopModal.style.display = 'flex';
+            } else {
+                shopModal.style.display = 'none';
+                if (!openedFromClearScreen) {
+                    isPaused = false;
+                    gameLoop();
+                }
+            }
+        }
+
+        function buyUpgrade(key) {
+            const item = upgrades[key];
+            if (coins < item.cost || item.level >= item.maxLevel) return;
+
+            if (key === 'repair' && player.hp >= player.maxHp) return;
+            if (key === 'shield' && player.shield) return;
+
+            coins -= item.cost;
+            AudioSys.buy();
+
+            if (key === 'maxHp') {
+                item.level++;
+                player.maxHp += 30;
+                player.hp = Math.min(player.maxHp, player.hp + 30);
+            } else if (key === 'repair') {
+                player.hp = Math.min(player.maxHp, player.hp + 70);
+            } else if (key === 'shield') {
+                player.shield = true;
+                updatePowerupUI();
+            } else {
+                item.level++;
+            }
+
+            item.cost = Math.round(item.cost * item.costMult);
+            updateHUD();
+            renderShop();
+        }
+
+        function renderShop() {
+            const grid = document.getElementById('shop-grid');
+            grid.innerHTML = '';
+            document.getElementById('shop-coins').innerText = coins;
+
+            for (const [key, item] of Object.entries(upgrades)) {
+                const isMaxed = item.level >= item.maxLevel;
+                const isFullHp = key === 'repair' && player.hp >= player.maxHp;
+                const hasShield = key === 'shield' && player.shield;
+                const canAfford = coins >= item.cost;
+
+                let btnText = `שדרג (${item.cost} 🪙)`;
+                let disabled = false;
+
+                if (isMaxed) { btnText = 'רמה מקסימלית'; disabled = true; }
+                else if (isFullHp) { btnText = 'חיים מלאים'; disabled = true; }
+                else if (hasShield) { btnText = 'כבר פעיל'; disabled = true; }
+                else if (!canAfford) { disabled = true; }
+
+                const levelText = item.maxLevel === 999 ? 'פריט מתכלה' : `רמה ${item.level} / ${item.maxLevel}`;
+
+                const card = document.createElement('div');
+                card.className = 'shop-item';
+                card.innerHTML = `
+                        <div>
+                            <h3>${item.name}</h3>
+                            <div class="item-level">${levelText}</div>
+                            <p>${item.desc}</p>
+                        </div>
+                        <button class="buy-btn" ${disabled ? 'disabled' : ''}>${btnText}</button>
+                    `;
+                card.querySelector('button').addEventListener('click', () => buyUpgrade(key));
+                grid.appendChild(card);
+            }
+        }
+
+        document.getElementById('shop-btn').addEventListener('click', () => toggleShop(false));
+        document.getElementById('clear-shop-btn').addEventListener('click', () => toggleShop(true));
+        document.getElementById('close-shop-btn').addEventListener('click', () => toggleShop(false));
+        document.getElementById('next-stage-btn').addEventListener('click', startNextStage);
+
+        function completeStage() {
+            isPaused = true;
+            mouse.down = false;
+            AudioSys.stageClear();
+
+            for (const c of coinDrops) {
+                coins += c.value;
+            }
+            coinDrops = [];
+
+            const stg = getCurrentStage();
+            coins += stg.reward;
+            updateHUD();
+
+            // בדיקה האם זה היה השלב האחרון (שלב 6)
+            if (currentStageIndex >= STAGES.length - 1) {
+                gameActive = false;
+                document.getElementById('title').innerText = 'ניצחון מוחלט!';
+                const stats = document.getElementById('final-stats');
+                stats.style.display = 'block';
+                stats.innerText = `הבסת את המשחק בהצלחה! ניקוד סופי: ${score}`;
+                document.getElementById('start-btn').innerText = 'שחק מחדש';
+                document.getElementById('stage-clear-modal').style.display = 'none';
+                document.getElementById('overlay').style.display = 'flex';
+                return;
+            }
+
+            document.getElementById('clear-title').innerText = `שלב ${stg.num} הושלם!`;
+            document.getElementById('clear-desc').innerText = `עברת בהצלחה את "${stg.name}"!`;
+            document.getElementById('clear-reward').innerText = `בונוס השלמה: +${stg.reward} 🪙`;
+            document.getElementById('stage-clear-modal').style.display = 'flex';
+        }
+
+        function startNextStage() {
+            currentStageIndex++;
+            enemiesSpawnedInStage = 0;
+            enemiesKilledInStage = 0;
+            bossSpawned = false;
+            bullets = [];
+            enemies = [];
+            powerups = [];
+            spawnTimer = 35;
+
+            player.hp = Math.min(player.maxHp, player.hp + 25);
+
+            document.getElementById('stage-clear-modal').style.display = 'none';
+            isPaused = false;
+
+            const stg = getCurrentStage();
+            updateHUD();
+            showBanner(`שלב ${stg.num}: ${stg.name}`, stg.desc);
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (!gameActive || isPaused) return;
+            requestAnimationFrame(gameLoop);
+            frameCount++;
+
+            ctx.save();
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                screenShake *= 0.85;
+                if (screenShake < 0.5) screenShake = 0;
+            }
+
+            drawBackground();
+            spawnStageLogic();
+
+            player.update();
+            player.draw();
+
+            // קליעים
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.update();
+                b.draw();
+
+                if (b.x < -50 || b.x > canvas.width + 50 || b.y < -50 || b.y > canvas.height + 50) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                if (!b.isPlayer) {
+                    if (Math.hypot(b.x - player.x, b.y - player.y) < b.radius + player.radius) {
+                        damagePlayer(18); // נזק מוגבר מקליעי אויב
+                        bullets.splice(i, 1);
+                    }
+                }
+            }
+
+            // אויבים
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                e.update();
+                e.draw();
+
+                if (Math.hypot(e.x - player.x, e.y - player.y) < e.radius + player.radius) {
+                    damagePlayer(e.type === 'boss' ? 45 : 22);
+                    if (e.type !== 'boss') {
+                        enemiesKilledInStage++;
+                        updateHUD();
+                        enemies.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                for (let j = bullets.length - 1; j >= 0; j--) {
+                    const b = bullets[j];
+                    if (b.isPlayer && Math.hypot(b.x - e.x, b.y - e.y) < e.radius + b.radius) {
+                        e.hp -= b.damage;
+                        bullets.splice(j, 1);
+                        for (let p = 0; p < 4; p++) particles.push(new Particle(b.x, b.y, e.color, 3));
+
+                        if (e.hp <= 0) {
+                            AudioSys.explode();
+                            screenShake = e.type === 'boss' ? 30 : 6;
+                            for (let p = 0; p < (e.type === 'boss' ? 65 : 18); p++) {
+                                particles.push(new Particle(e.x, e.y, e.color, 8));
+                            }
+                            score += e.points;
+
+                            const coinBonus = 1 + (upgrades.magnet.level - 1) * 0.2;
+                            const totalCoinValue = Math.round(e.coinDrop * coinBonus);
+                            const numCoins = e.type === 'boss' ? 16 : Math.min(5, Math.ceil(totalCoinValue / 2));
+                            const valPerCoin = Math.max(1, Math.round(totalCoinValue / numCoins));
+
+                            for (let c = 0; c < numCoins; c++) {
+                                coinDrops.push(new Coin(e.x, e.y, valPerCoin));
+                            }
+
+                            if (Math.random() < 0.15 || e.type === 'boss') {
+                                powerups.push(new PowerUp(e.x, e.y));
+                            }
+
+                            const wasBoss = e.type === 'boss';
+                            if (!wasBoss) {
+                                enemiesKilledInStage++;
+                            }
+
+                            enemies.splice(i, 1);
+                            updateHUD();
+
+                            if (wasBoss) {
+                                setTimeout(() => {
+                                    if (gameActive) completeStage();
+                                }, 600);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // איסוף מטבעות
+            for (let i = coinDrops.length - 1; i >= 0; i--) {
+                const c = coinDrops[i];
+                c.update();
+                c.draw();
+                if (c.life <= 0) {
+                    coinDrops.splice(i, 1);
+                    continue;
+                }
+                if (Math.hypot(c.x - player.x, c.y - player.y) < c.radius + player.radius + 6) {
+                    AudioSys.coin();
+                    coins += c.value;
+                    updateHUD();
+                    coinDrops.splice(i, 1);
+                }
+            }
+
+            // שדרוגים זמניים
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                const p = powerups[i];
+                p.update();
+                p.draw();
+                if (p.life <= 0) {
+                    powerups.splice(i, 1);
+                    continue;
+                }
+                if (Math.hypot(p.x - player.x, p.y - player.y) < p.radius + player.radius) {
+                    AudioSys.powerup();
+                    if (p.type === 'heal') {
+                        player.hp = Math.min(player.maxHp, player.hp + 35);
+                        updateHUD();
+                    } else if (p.type === 'shield') {
+                        player.shield = true;
+                    } else {
+                        player.weaponType = p.type;
+                        player.weaponTimer = 450;
+                    }
+                    updatePowerupUI();
+                    powerups.splice(i, 1);
+                }
+            }
+
+            // חלקיקים
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].alpha <= 0) particles.splice(i, 1);
+            }
+
+            ctx.restore();
+        }
+
+        function startGame() {
+            AudioSys.init();
+            resetUpgrades();
+            player = new Player();
+            bullets = [];
+            enemies = [];
+            particles = [];
+            powerups = [];
+            coinDrops = [];
+            score = 0;
+            coins = 0;
+            currentStageIndex = 0;
+            enemiesSpawnedInStage = 0;
+            enemiesKilledInStage = 0;
+            bossSpawned = false;
+            spawnTimer = 30;
+            gameActive = true;
+            isPaused = false;
+
+            const stg = getCurrentStage();
+            updateHUD();
+            document.getElementById('powerup-indicator').innerText = '';
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('shop-modal').style.display = 'none';
+            document.getElementById('stage-clear-modal').style.display = 'none';
+
+            showBanner(`שלב ${stg.num}: ${stg.name}`, stg.desc);
+            gameLoop();
+        }
+
+        function endGame() {
+            gameActive = false;
+            isPaused = false;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('neonStrikeHigh', highScore);
+                document.getElementById('highscore').innerText = highScore;
+            }
+            const stg = getCurrentStage();
+            document.getElementById('title').innerText = 'GAME OVER';
+            const stats = document.getElementById('final-stats');
+            stats.style.display = 'block';
+            stats.innerText = `ניקוד סופי: ${score} | נפסלת בשלב ${stg.num} (${stg.name})`;
+            document.getElementById('start-btn').innerText = 'נסה שוב';
+            document.getElementById('overlay').style.display = 'flex';
+        }
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+    </script>
+</body>
+</html>
