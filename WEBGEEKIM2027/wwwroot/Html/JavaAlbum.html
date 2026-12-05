@@ -1,0 +1,67 @@
+﻿<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>אלבום הרכבים</title>
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial;
+            background-color: #eeeeee;
+        }
+
+        img {
+            width: 600px;
+            height: 400px;
+            object-fit: contain;
+            background-color: black;
+        }
+
+        button {
+            margin: 10px;
+            padding: 8px 15px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>אלבום הרכבים</h1>
+
+    <button onclick="goBack()">הקודם</button>
+    <button onclick="goForward()">הבא</button>
+
+    <br><br>
+
+    <img id="albumImage" src="../images/myBike1.jpg" alt="תמונת רכב">
+
+    <p id="imageCounter">תמונה 1 מתוך 3</p>
+
+    <script>
+        var pictureNumber = 1;
+
+        function goForward() {
+            pictureNumber = pictureNumber + 1;
+
+            if (pictureNumber > 3) {
+                pictureNumber = 1;
+            }
+
+            document.getElementById("albumImage").src = "../images/myBike" + pictureNumber + ".jpg";
+            document.getElementById("imageCounter").innerHTML = "תמונה " + pictureNumber + " מתוך 3";
+        }
+
+        function goBack() {
+            pictureNumber = pictureNumber - 1;
+
+            if (pictureNumber < 1) {
+                pictureNumber = 3;
+            }
+
+            document.getElementById("albumImage").src = "../images/myBike" + pictureNumber + ".jpg";
+            document.getElementById("imageCounter").innerHTML = "תמונה " + pictureNumber + " מתוך 3";
+        }
+    </script>
+
+</body>
+</html>
