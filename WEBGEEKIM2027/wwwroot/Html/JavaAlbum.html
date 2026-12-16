@@ -5,14 +5,14 @@
     <title>אלבום האופנועים</title>
     <script type="text/javascript">
         var currImg = 1;
-        var maxImg = 4;
+        var maxImg = 3;
 
         function Next() {
             currImg++;
             if (currImg > maxImg) {
                 currImg = 1;
             }
-            document.getElementById("bike").src = "../images/myBike" + currImg + ".jpg";
+            document.getElementById("bike").src = "../photos/myBike" + currImg + ".jpg";
         }
 
         function Prev() {
@@ -20,7 +20,7 @@
             if (currImg < 1) {
                 currImg = maxImg;
             }
-            document.getElementById("bike").src = "../images/myBike" + currImg + ".jpg";
+            document.getElementById("bike").src = "../photos/myBike" + currImg + ".jpg";
         }
     </script>
 </head>
@@ -28,6 +28,6 @@
     <h1>אלבום האופנועים</h1>
     <a href="#" onclick="Prev()">הקודם</a> | <a href="#" onclick="Next()">הבא</a>
     <br /><br />
-    <img id="bike" src="../images/myBike1.jpg" alt="bike" style="width:800px;" />
+    <img id="bike" src="../photos/myBike1.jpg" alt="bike" style="width:800px;" />
 </body>
 </html>
