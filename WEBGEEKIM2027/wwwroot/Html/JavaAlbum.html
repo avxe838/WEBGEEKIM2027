@@ -1,67 +1,33 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <title>אלבום הרכבים</title>
-    <style>
-        body {
-            text-align: center;
-            font-family: Arial;
-            background-color: #eeeeee;
-        }
+    <meta charset="utf-8" />
+    <title>אלבום האופנועים</title>
+    <script type="text/javascript">
+        var currImg = 1;
+        var maxImg = 4;
 
-        img {
-            width: 600px;
-            height: 400px;
-            object-fit: contain;
-            background-color: black;
-        }
-
-        button {
-            margin: 10px;
-            padding: 8px 15px;
-            cursor: pointer;
-        }
-    </style>
-</head>
-<body>
-
-    <h1>אלבום הרכבים</h1>
-
-    <button onclick="goBack()">הקודם</button>
-    <button onclick="goForward()">הבא</button>
-
-    <br><br>
-
-    <img id="albumImage" src="../images/myBike1.jpg" alt="תמונת רכב">
-
-    <p id="imageCounter">תמונה 1 מתוך 3</p>
-
-    <script>
-        var pictureNumber = 1;
-
-        function goForward() {
-            pictureNumber = pictureNumber + 1;
-
-            if (pictureNumber > 3) {
-                pictureNumber = 1;
+        function Next() {
+            currImg++;
+            if (currImg > maxImg) {
+                currImg = 1;
             }
-
-            document.getElementById("albumImage").src = "../images/myBike" + pictureNumber + ".jpg";
-            document.getElementById("imageCounter").innerHTML = "תמונה " + pictureNumber + " מתוך 3";
+            document.getElementById("bike").src = "../images/myBike" + currImg + ".jpg";
         }
 
-        function goBack() {
-            pictureNumber = pictureNumber - 1;
-
-            if (pictureNumber < 1) {
-                pictureNumber = 3;
+        function Prev() {
+            currImg--;
+            if (currImg < 1) {
+                currImg = maxImg;
             }
-
-            document.getElementById("albumImage").src = "../images/myBike" + pictureNumber + ".jpg";
-            document.getElementById("imageCounter").innerHTML = "תמונה " + pictureNumber + " מתוך 3";
+            document.getElementById("bike").src = "../images/myBike" + currImg + ".jpg";
         }
     </script>
-
+</head>
+<body style="text-align:center">
+    <h1>אלבום האופנועים</h1>
+    <a href="#" onclick="Prev()">הקודם</a> | <a href="#" onclick="Next()">הבא</a>
+    <br /><br />
+    <img id="bike" src="../images/myBike1.jpg" alt="bike" style="width:800px;" />
 </body>
 </html>
